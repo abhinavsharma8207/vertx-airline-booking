@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FlightServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.service.impl</a> &gt; <span class="el_source">FlightServiceImpl.java</span></div><h1>FlightServiceImpl.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.service.impl;
+
+import com.abhinav.airline.booking.model.Flight;
+import com.abhinav.airline.booking.service.FlightService;
+import com.abhinav.airline.booking.service.DatabaseService;
+import io.vertx.core.Future;
+import io.vertx.jdbcclient.JDBCPool;
+import io.vertx.sqlclient.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class FlightServiceImpl implements FlightService {
+
+    private final Pool pool;
+
+<span class="fc" id="L18">    public FlightServiceImpl(DatabaseService db) {</span>
+<span class="fc" id="L19">        this.pool = db.pool();</span>
+<span class="fc" id="L20">    }</span>
+
+    private static Flight map(Row r) {
+<span class="fc" id="L23">        Flight f = new Flight();</span>
+<span class="fc" id="L24">        f.setId(r.getLong(&quot;id&quot;));</span>
+<span class="fc" id="L25">        f.setFlightNumber(r.getString(&quot;flight_number&quot;));</span>
+<span class="fc" id="L26">        f.setAirlineId(r.getLong(&quot;airline_id&quot;));</span>
+<span class="fc" id="L27">        f.setDepartureAirport(r.getString(&quot;departure_airport&quot;));</span>
+<span class="fc" id="L28">        f.setArrivalAirport(r.getString(&quot;arrival_airport&quot;));</span>
+<span class="fc" id="L29">        f.setDepartureTime(r.getLocalDateTime(&quot;departure_time&quot;));</span>
+<span class="fc" id="L30">        f.setArrivalTime(r.getLocalDateTime(&quot;arrival_time&quot;));</span>
+<span class="fc" id="L31">        f.setAvailableSeats(r.getInteger(&quot;available_seats&quot;));</span>
+<span class="fc" id="L32">        f.setTotalSeats(r.getInteger(&quot;total_seats&quot;));</span>
+<span class="fc" id="L33">        var price = r.getBigDecimal(&quot;price&quot;);</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        f.setPrice(price != null ? price.doubleValue() : null);</span>
+<span class="fc" id="L35">        f.setStatus(r.getString(&quot;status&quot;));</span>
+<span class="fc" id="L36">        return f;</span>
+    }
+
+    @Override
+    public Future&lt;Long&gt; create(Flight f) {
+<span class="fc" id="L41">        String insert = &quot;&quot;&quot;</span>
+      INSERT INTO flights
+        (flight_number, airline_id, departure_airport, arrival_airport,
+         departure_time, arrival_time, available_seats, total_seats, price, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      &quot;&quot;&quot;;
+<span class="fc" id="L47">        return pool</span>
+<span class="fc" id="L48">                .preparedQuery(insert)</span>
+<span class="fc" id="L49">                .execute(Tuple.of(</span>
+<span class="fc" id="L50">                        f.getFlightNumber(), f.getAirlineId(),</span>
+<span class="fc" id="L51">                        f.getDepartureAirport(), f.getArrivalAirport(),</span>
+<span class="fc" id="L52">                        f.getDepartureTime(), f.getArrivalTime(),</span>
+<span class="fc" id="L53">                        f.getAvailableSeats(), f.getTotalSeats(),</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">                        f.getPrice(), f.getStatus() != null ? f.getStatus() : &quot;SCHEDULED&quot;</span>
+                ))
+<span class="fc" id="L56">                .map(com.abhinav.airline.booking.util.JdbcKeys::generatedId);</span>
+    }
+
+    @Override
+    public Future&lt;Optional&lt;Flight&gt;&gt; getById(long id) {
+<span class="fc" id="L61">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id                 AS &quot;id&quot;,
+        flight_number      AS &quot;flight_number&quot;,
+        airline_id         AS &quot;airline_id&quot;,
+        departure_airport  AS &quot;departure_airport&quot;,
+        arrival_airport    AS &quot;arrival_airport&quot;,
+        departure_time     AS &quot;departure_time&quot;,
+        arrival_time       AS &quot;arrival_time&quot;,
+        available_seats    AS &quot;available_seats&quot;,
+        total_seats        AS &quot;total_seats&quot;,
+        price              AS &quot;price&quot;,
+        status             AS &quot;status&quot;
+      FROM flights
+      WHERE id = ?
+      &quot;&quot;&quot;;
+<span class="fc" id="L77">        return pool.preparedQuery(sql).execute(Tuple.of(id))</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">                .map(rs -&gt; rs.size() == 0 ? Optional.empty() : Optional.of(map(rs.iterator().next())));</span>
+    }
+
+    @Override
+    public Future&lt;List&lt;Flight&gt;&gt; searchByRoute(String from, String to) {
+<span class="fc" id="L83">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id                 AS &quot;id&quot;,
+        flight_number      AS &quot;flight_number&quot;,
+        airline_id         AS &quot;airline_id&quot;,
+        departure_airport  AS &quot;departure_airport&quot;,
+        arrival_airport    AS &quot;arrival_airport&quot;,
+        departure_time     AS &quot;departure_time&quot;,
+        arrival_time       AS &quot;arrival_time&quot;,
+        available_seats    AS &quot;available_seats&quot;,
+        total_seats        AS &quot;total_seats&quot;,
+        price              AS &quot;price&quot;,
+        status             AS &quot;status&quot;
+      FROM flights
+      WHERE departure_airport = ? AND arrival_airport = ?
+      ORDER BY departure_time
+      &quot;&quot;&quot;;
+<span class="fc" id="L100">        return pool.preparedQuery(sql).execute(Tuple.of(from, to)).map(rows -&gt; {</span>
+<span class="fc" id="L101">            List&lt;Flight&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            for (Row r : rows) out.add(map(r));</span>
+<span class="fc" id="L103">            return out;</span>
+        });
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; update(long id, Flight f) {
+<span class="nc" id="L109">        String sql = &quot;&quot;&quot;</span>
+      UPDATE flights SET
+        flight_number=?, airline_id=?, departure_airport=?, arrival_airport=?,
+        departure_time=?, arrival_time=?, available_seats=?, total_seats=?, price=?, status=?
+      WHERE id=?
+      &quot;&quot;&quot;;
+<span class="nc" id="L115">        Tuple args = Tuple.of(</span>
+<span class="nc" id="L116">                f.getFlightNumber(), f.getAirlineId(), f.getDepartureAirport(), f.getArrivalAirport(),</span>
+<span class="nc" id="L117">                f.getDepartureTime(), f.getArrivalTime(), f.getAvailableSeats(), f.getTotalSeats(),</span>
+<span class="nc" id="L118">                f.getPrice(), f.getStatus(), id</span>
+        );
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        return pool.preparedQuery(sql).execute(args).map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; delete(long id) {
+<span class="nc" id="L125">        return pool.preparedQuery(&quot;DELETE FROM flights WHERE id=?&quot;)</span>
+<span class="nc" id="L126">                .execute(Tuple.of(id))</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                .map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; updateStatus(long id, String status) {
+<span class="nc" id="L132">        return pool.preparedQuery(&quot;UPDATE flights SET status=? WHERE id=?&quot;)</span>
+<span class="nc" id="L133">                .execute(Tuple.of(status, id))</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">                .map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; changeAvailableSeats(long id, int delta) {
+<span class="nc" id="L139">        String sql = &quot;&quot;&quot;</span>
+      UPDATE flights
+      SET available_seats = available_seats + ?
+      WHERE id = ?
+        AND available_seats + ? &gt;= 0
+        AND available_seats + ? &lt;= total_seats
+      &quot;&quot;&quot;;
+<span class="nc" id="L146">        return pool.preparedQuery(sql).execute(Tuple.of(delta, id, delta, delta))</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">                .map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+
+    @Override
+    public Future&lt;List&lt;Flight&gt;&gt; search(String from, String to,
+                                       java.time.LocalDateTime depFrom,
+                                       java.time.LocalDateTime depTo) {
+<span class="nc" id="L154">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id                 AS &quot;id&quot;,
+        flight_number      AS &quot;flight_number&quot;,
+        airline_id         AS &quot;airline_id&quot;,
+        departure_airport  AS &quot;departure_airport&quot;,
+        arrival_airport    AS &quot;arrival_airport&quot;,
+        departure_time     AS &quot;departure_time&quot;,
+        arrival_time       AS &quot;arrival_time&quot;,
+        available_seats    AS &quot;available_seats&quot;,
+        total_seats        AS &quot;total_seats&quot;,
+        price              AS &quot;price&quot;,
+        status             AS &quot;status&quot;
+      FROM flights
+      WHERE departure_airport = ?
+        AND arrival_airport = ?
+        AND departure_time BETWEEN ? AND ?
+      ORDER BY departure_time
+      &quot;&quot;&quot;;
+<span class="nc" id="L173">        return pool.preparedQuery(sql).execute(Tuple.of(from, to, depFrom, depTo)).map(rows -&gt; {</span>
+<span class="nc" id="L174">            List&lt;Flight&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L175" title="All 2 branches missed.">            for (Row r : rows) out.add(map(r));</span>
+<span class="nc" id="L176">            return out;</span>
+        });
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

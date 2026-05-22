@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AirlineHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.handler</a> &gt; <span class="el_source">AirlineHandler.java</span></div><h1>AirlineHandler.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.handler;
+
+import com.abhinav.airline.booking.model.Airline;
+import com.abhinav.airline.booking.service.AirlineService;
+import com.abhinav.airline.booking.web.HttpException;
+import io.vertx.core.json.JsonArray;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+
+import java.sql.SQLException;
+
+import static com.abhinav.airline.booking.web.ResponseUtil.created;
+import static com.abhinav.airline.booking.web.Validators.requireFields;
+
+public class AirlineHandler {
+
+    private final AirlineService service;
+
+<span class="fc" id="L19">    public AirlineHandler(AirlineService service) {</span>
+<span class="fc" id="L20">        this.service = service;</span>
+<span class="fc" id="L21">    }</span>
+
+    public void listAll(RoutingContext ctx) {
+<span class="fc" id="L24">        service.listAll()</span>
+<span class="fc" id="L25">                .onSuccess(list -&gt; {</span>
+<span class="fc" id="L26">                    JsonArray arr = new JsonArray();</span>
+<span class="fc" id="L27">                    list.forEach(a -&gt; arr.add(a.toJson()));</span>
+<span class="fc" id="L28">                    ctx.response()</span>
+<span class="fc" id="L29">                            .putHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L30">                            .end(arr.encode());</span>
+<span class="fc" id="L31">                })</span>
+<span class="fc" id="L32">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L33">    }</span>
+
+    public void create(RoutingContext ctx) {
+<span class="fc" id="L36">        JsonObject body = ctx.body().asJsonObject();</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        if (body == null) throw HttpException.badRequest(&quot;Request body must be JSON&quot;);</span>
+<span class="fc" id="L38">        requireFields(body, &quot;code&quot;, &quot;name&quot;, &quot;country&quot;);</span>
+
+        // normalize/validate
+<span class="fc" id="L41">        String code = body.getString(&quot;code&quot;, &quot;&quot;).trim().toUpperCase();</span>
+<span class="fc" id="L42">        String name = body.getString(&quot;name&quot;, &quot;&quot;).trim();</span>
+<span class="fc" id="L43">        String country = body.getString(&quot;country&quot;, &quot;&quot;).trim();</span>
+
+<span class="pc bpc" id="L45" title="3 of 6 branches missed.">        if (code.isEmpty() || name.isEmpty() || country.isEmpty()) {</span>
+<span class="nc" id="L46">            throw HttpException.badRequest(&quot;code, name and country must be non-empty&quot;);</span>
+        }
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">        if (code.length() &gt; 10) {</span>
+<span class="nc" id="L49">            throw HttpException.badRequest(&quot;code must be &lt;= 10 chars&quot;);</span>
+        }
+
+<span class="fc" id="L52">        Airline a = new Airline();</span>
+<span class="fc" id="L53">                a.setCode(code);</span>
+<span class="fc" id="L54">                a.setName(name);</span>
+<span class="fc" id="L55">                a.setCountry(country);</span>
+
+<span class="fc" id="L57">        service.create(a)</span>
+<span class="fc" id="L58">                .onSuccess(id -&gt; {</span>
+                    // 201 + Location + { &quot;id&quot;: ... }
+<span class="fc" id="L60">                    created(ctx, new JsonObject().put(&quot;id&quot;, id),</span>
+                            &quot;/airlines/&quot; + id);
+<span class="fc" id="L62">                })</span>
+<span class="fc" id="L63">                .onFailure(err -&gt; {</span>
+                    // Translate common DB conflicts (H2 uses SQLState 23505 for unique violation)
+<span class="nc bnc" id="L65" title="All 4 branches missed.">                    if (err instanceof SQLException sqlEx &amp;&amp; &quot;23505&quot;.equals(sqlEx.getSQLState())) {</span>
+<span class="nc" id="L66">                        ctx.fail(HttpException.conflict(&quot;Airline code already exists: &quot; + code));</span>
+                    } else {
+<span class="nc" id="L68">                        ctx.fail(err);</span>
+                    }
+<span class="nc" id="L70">                });</span>
+<span class="fc" id="L71">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

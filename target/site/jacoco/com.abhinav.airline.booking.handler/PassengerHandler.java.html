@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PassengerHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.handler</a> &gt; <span class="el_source">PassengerHandler.java</span></div><h1>PassengerHandler.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.handler;
+
+import com.abhinav.airline.booking.model.Passenger;
+import com.abhinav.airline.booking.service.PassengerService;
+import com.abhinav.airline.booking.web.HttpException;
+import com.abhinav.airline.booking.web.ResponseUtil;
+import io.vertx.core.json.JsonArray;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+
+import static com.abhinav.airline.booking.web.ResponseUtil.created;
+import static com.abhinav.airline.booking.web.ResponseUtil.ok;
+import static com.abhinav.airline.booking.web.Validators.parseDate;
+import static com.abhinav.airline.booking.web.Validators.requireFields;
+
+public class PassengerHandler {
+
+    private final PassengerService service;
+
+<span class="fc" id="L20">    public PassengerHandler(PassengerService service) {</span>
+<span class="fc" id="L21">        this.service = service;</span>
+<span class="fc" id="L22">    }</span>
+
+    // POST /passengers
+    public void create(RoutingContext ctx) {
+<span class="fc" id="L26">        JsonObject b = ctx.body().asJsonObject();</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">        if (b == null) throw HttpException.badRequest(&quot;Request body must be JSON&quot;);</span>
+
+<span class="fc" id="L29">        requireFields(b, &quot;firstName&quot;, &quot;lastName&quot;, &quot;email&quot;);</span>
+
+<span class="fc" id="L31">        String first = b.getString(&quot;firstName&quot;, &quot;&quot;).trim();</span>
+<span class="fc" id="L32">        String last  = b.getString(&quot;lastName&quot;, &quot;&quot;).trim();</span>
+<span class="fc" id="L33">        String email = b.getString(&quot;email&quot;, &quot;&quot;).trim();</span>
+
+<span class="pc bpc" id="L35" title="3 of 6 branches missed.">        if (first.isEmpty() || last.isEmpty() || email.isEmpty()) {</span>
+<span class="nc" id="L36">            throw HttpException.badRequest(&quot;firstName, lastName and email must be non-empty&quot;);</span>
+        }
+        // Light email sanity check (keep it simple for the assessment)
+<span class="pc bpc" id="L39" title="3 of 6 branches missed.">        if (!email.contains(&quot;@&quot;) || email.startsWith(&quot;@&quot;) || email.endsWith(&quot;@&quot;)) {</span>
+<span class="nc" id="L40">            throw HttpException.badRequest(&quot;email is invalid&quot;);</span>
+        }
+
+<span class="fc" id="L43">        Passenger p = new Passenger();</span>
+<span class="fc" id="L44">        p.setFirstName(first);</span>
+<span class="fc" id="L45">        p.setLastName(last);</span>
+<span class="fc" id="L46">        p.setEmail(email);</span>
+<span class="fc" id="L47">        p.setPhone(b.getString(&quot;phone&quot;));</span>
+<span class="fc" id="L48">        p.setPassportNumber(b.getString(&quot;passportNumber&quot;));</span>
+<span class="fc" id="L49">        String dob = b.getString(&quot;dateOfBirth&quot;);</span>
+<span class="pc bpc" id="L50" title="2 of 4 branches missed.">        if (dob != null &amp;&amp; !dob.isBlank()) {</span>
+<span class="fc" id="L51">            p.setDateOfBirth(parseDate(dob, &quot;dateOfBirth&quot;)); // expects yyyy-MM-dd</span>
+        }
+
+<span class="fc" id="L54">        service.create(p)</span>
+<span class="fc" id="L55">                .onSuccess(id -&gt; created(ctx, new JsonObject().put(&quot;id&quot;, id), &quot;/passengers/&quot; + id))</span>
+<span class="fc" id="L56">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L57">    }</span>
+
+    // GET /passengers (optional helper)
+    public void listAll(RoutingContext ctx) {
+<span class="nc" id="L61">        service.listAll()</span>
+<span class="nc" id="L62">                .onSuccess(list -&gt; {</span>
+<span class="nc" id="L63">                    JsonArray arr = new JsonArray();</span>
+<span class="nc" id="L64">                    list.forEach(p -&gt; arr.add(p.toJson()));</span>
+<span class="nc" id="L65">                    ok(ctx, new JsonObject().put(&quot;items&quot;, arr).put(&quot;count&quot;, arr.size()));</span>
+<span class="nc" id="L66">                })</span>
+<span class="nc" id="L67">                .onFailure(ctx::fail);</span>
+<span class="nc" id="L68">    }</span>
+
+    // GET /passengers/:id (optional helper)
+    public void getOne(RoutingContext ctx) {
+<span class="nc" id="L72">        Long id = safePathLong(ctx, &quot;id&quot;);</span>
+<span class="nc bnc" id="L73" title="All 4 branches missed.">        if (id == null || id &lt;= 0) { ResponseUtil.error(ctx, 400, &quot;Invalid id&quot;); return; }</span>
+
+<span class="nc" id="L75">        service.getById(id)</span>
+<span class="nc" id="L76">                .onSuccess(opt -&gt; {</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                    if (opt.isEmpty()) { ctx.response().setStatusCode(404).end(); return; }</span>
+<span class="nc" id="L78">                    ctx.response().putHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="nc" id="L79">                            .end(opt.get().toJson().encode());</span>
+<span class="nc" id="L80">                })</span>
+<span class="nc" id="L81">                .onFailure(ctx::fail);</span>
+<span class="nc" id="L82">    }</span>
+
+    // --- helpers ---
+    private static Long safePathLong(RoutingContext ctx, String name) {
+<span class="nc" id="L86">        try { return Long.parseLong(ctx.pathParam(name)); }</span>
+<span class="nc" id="L87">        catch (Exception e) { return null; }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

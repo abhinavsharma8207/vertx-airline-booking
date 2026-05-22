@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AirlineServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.service.impl</a> &gt; <span class="el_source">AirlineServiceImpl.java</span></div><h1>AirlineServiceImpl.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.service.impl;
+
+import com.abhinav.airline.booking.model.Airline;
+import com.abhinav.airline.booking.service.AirlineService;
+import com.abhinav.airline.booking.service.DatabaseService;
+import io.vertx.core.Future;
+import io.vertx.jdbcclient.JDBCPool;
+import io.vertx.sqlclient.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class AirlineServiceImpl implements AirlineService {
+
+    private final Pool pool;          // for selects/updates/deletes
+      // for inserts (generated keys)
+
+<span class="fc" id="L19">    public AirlineServiceImpl(DatabaseService db) {</span>
+<span class="fc" id="L20">        this.pool = db.pool();</span>
+<span class="fc" id="L21">    }</span>
+
+    private static Airline map(Row r) {
+<span class="fc" id="L24">        Airline a = new Airline();</span>
+<span class="fc" id="L25">        a.setId(r.getLong(&quot;id&quot;));</span>
+<span class="fc" id="L26">        a.setCode(r.getString(&quot;code&quot;));</span>
+<span class="fc" id="L27">        a.setName(r.getString(&quot;name&quot;));</span>
+<span class="fc" id="L28">        a.setCountry(r.getString(&quot;country&quot;));</span>
+<span class="fc" id="L29">        a.setCreatedAt(r.getLocalDateTime(&quot;created_at&quot;));</span>
+<span class="fc" id="L30">        a.setUpdatedAt(r.getLocalDateTime(&quot;updated_at&quot;));</span>
+<span class="fc" id="L31">        return a;</span>
+    }
+
+    @Override
+    public Future&lt;List&lt;Airline&gt;&gt; listAll() {
+<span class="fc" id="L36">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id          AS &quot;id&quot;,
+        code        AS &quot;code&quot;,
+        name        AS &quot;name&quot;,
+        country     AS &quot;country&quot;,
+        created_at  AS &quot;created_at&quot;,
+        updated_at  AS &quot;updated_at&quot;
+      FROM airlines
+      ORDER BY id
+      &quot;&quot;&quot;;
+<span class="fc" id="L47">        return pool.query(sql).execute().map(rows -&gt; {</span>
+<span class="fc" id="L48">            List&lt;Airline&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            for (Row r : rows) out.add(map(r));</span>
+<span class="fc" id="L50">            return out;</span>
+        });
+    }
+
+    @Override
+    public Future&lt;Long&gt; create(Airline a) {
+<span class="fc" id="L56">        String insert = &quot;&quot;&quot;</span>
+      INSERT INTO airlines (code, name, country)
+      VALUES (?, ?, ?)
+      &quot;&quot;&quot;;
+<span class="fc" id="L60">        return pool</span>
+<span class="fc" id="L61">                .preparedQuery(insert)</span>
+<span class="fc" id="L62">                .execute(Tuple.of(a.getCode(), a.getName(), a.getCountry()))</span>
+<span class="fc" id="L63">                .map(com.abhinav.airline.booking.util.JdbcKeys::generatedId);</span>
+    }
+
+    @Override
+    public Future&lt;Optional&lt;Airline&gt;&gt; getById(long id) {
+<span class="nc" id="L68">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id          AS &quot;id&quot;,
+        code        AS &quot;code&quot;,
+        name        AS &quot;name&quot;,
+        country     AS &quot;country&quot;,
+        created_at  AS &quot;created_at&quot;,
+        updated_at  AS &quot;updated_at&quot;
+      FROM airlines
+      WHERE id = ?
+      &quot;&quot;&quot;;
+<span class="nc" id="L79">        return pool.preparedQuery(sql).execute(Tuple.of(id))</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">                .map(rs -&gt; rs.size() == 0 ? Optional.empty() : Optional.of(map(rs.iterator().next())));</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; update(long id, Airline a) {
+<span class="nc" id="L85">        String sql = &quot;&quot;&quot;</span>
+      UPDATE airlines
+         SET code = ?, name = ?, country = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?
+      &quot;&quot;&quot;;
+<span class="nc" id="L90">        return pool.preparedQuery(sql)</span>
+<span class="nc" id="L91">                .execute(Tuple.of(a.getCode(), a.getName(), a.getCountry(), id))</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">                .map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; delete(long id) {
+<span class="nc" id="L97">        return pool.preparedQuery(&quot;DELETE FROM airlines WHERE id = ?&quot;)</span>
+<span class="nc" id="L98">                .execute(Tuple.of(id))</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">                .map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

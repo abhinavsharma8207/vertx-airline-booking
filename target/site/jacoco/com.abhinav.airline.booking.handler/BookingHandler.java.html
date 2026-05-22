@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.handler</a> &gt; <span class="el_source">BookingHandler.java</span></div><h1>BookingHandler.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.handler;
+
+import com.abhinav.airline.booking.service.BookingService;
+import com.abhinav.airline.booking.web.HttpException;
+import com.abhinav.airline.booking.web.ResponseUtil;
+import io.vertx.core.json.JsonArray;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+
+import java.sql.SQLException;
+
+import static com.abhinav.airline.booking.web.ResponseUtil.created;
+import static com.abhinav.airline.booking.web.Validators.requireFields;
+
+public class BookingHandler {
+
+    private final BookingService service;
+
+<span class="fc" id="L19">    public BookingHandler(BookingService service) {</span>
+<span class="fc" id="L20">        this.service = service;</span>
+<span class="fc" id="L21">    }</span>
+
+    // POST /bookings
+    public void create(RoutingContext ctx) {
+<span class="fc" id="L25">        JsonObject body = ctx.body().asJsonObject();</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">        if (body == null) throw HttpException.badRequest(&quot;Request body must be JSON&quot;);</span>
+<span class="fc" id="L27">        requireFields(body, &quot;passengerId&quot;, &quot;flightId&quot;, &quot;seatNumber&quot;);</span>
+
+<span class="fc" id="L29">        Long passengerId = asLong(body.getValue(&quot;passengerId&quot;));</span>
+<span class="fc" id="L30">        Long flightId    = asLong(body.getValue(&quot;flightId&quot;));</span>
+<span class="fc" id="L31">        String seat      = body.getString(&quot;seatNumber&quot;, &quot;&quot;).trim().toUpperCase();</span>
+
+<span class="pc bpc" id="L33" title="3 of 6 branches missed.">        if (passengerId == null || passengerId &lt;= 0 ||</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">            flightId == null || flightId &lt;= 0 ||</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">            seat.isEmpty()) {</span>
+<span class="nc" id="L36">            throw HttpException.badRequest(&quot;Invalid passengerId/flightId/seatNumber&quot;);</span>
+        }
+
+<span class="fc" id="L39">        service.create(passengerId, flightId, seat)</span>
+<span class="fc" id="L40">                .onSuccess(id -&gt; created(ctx, new JsonObject().put(&quot;id&quot;, id), &quot;/bookings/&quot; + id))</span>
+<span class="fc" id="L41">                .onFailure(err -&gt; {</span>
+                    // Map common failures to meaningful HTTP codes
+<span class="nc" id="L43">                    String msg = String.valueOf(err.getMessage()).toLowerCase();</span>
+
+<span class="nc bnc" id="L45" title="All 4 branches missed.">                    if (msg.contains(&quot;flight not found&quot;) || msg.contains(&quot;passenger not found&quot;)) {</span>
+<span class="nc" id="L46">                        ResponseUtil.error(ctx, 400, err.getMessage());          // bad request (bad FK)</span>
+<span class="nc" id="L47">                        return;</span>
+                    }
+<span class="nc bnc" id="L49" title="All 6 branches missed.">                    if (msg.contains(&quot;no seats&quot;) || msg.contains(&quot;sold out&quot;) || msg.contains(&quot;insufficient seats&quot;)) {</span>
+<span class="nc" id="L50">                        ResponseUtil.error(ctx, 409, err.getMessage());          // conflict (business rule)</span>
+<span class="nc" id="L51">                        return;</span>
+                    }
+                    // Unique violations (seat already taken, duplicate booking ref, etc.)
+<span class="nc bnc" id="L54" title="All 4 branches missed.">                    if (err instanceof SQLException sqlEx &amp;&amp; &quot;23505&quot;.equals(sqlEx.getSQLState())) {</span>
+<span class="nc" id="L55">                        ResponseUtil.error(ctx, 409, &quot;Booking conflict: &quot; + sqlEx.getMessage());</span>
+<span class="nc" id="L56">                        return;</span>
+                    }
+
+<span class="nc" id="L59">                    ResponseUtil.error(ctx, 500, err.getMessage());</span>
+<span class="nc" id="L60">                });</span>
+<span class="fc" id="L61">    }</span>
+
+    // GET /bookings/:id
+    public void getOne(RoutingContext ctx) {
+<span class="fc" id="L65">        Long id = safePathLong(ctx, &quot;id&quot;);</span>
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">        if (id == null || id &lt;= 0) { ResponseUtil.error(ctx, 400, &quot;Invalid id&quot;); return; }</span>
+
+<span class="fc" id="L68">        service.getById(id)</span>
+<span class="fc" id="L69">                .onSuccess(opt -&gt; {</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">                    if (opt.isEmpty()) { ctx.response().setStatusCode(404).end(); return; }</span>
+<span class="fc" id="L71">                    ctx.response()</span>
+<span class="fc" id="L72">                            .putHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L73">                            .end(opt.get().toJson().encode());</span>
+<span class="fc" id="L74">                })</span>
+<span class="fc" id="L75">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L76">    }</span>
+
+    // DELETE /bookings/:id
+    public void cancel(RoutingContext ctx) {
+<span class="fc" id="L80">        Long id = safePathLong(ctx, &quot;id&quot;);</span>
+<span class="pc bpc" id="L81" title="2 of 4 branches missed.">        if (id == null || id &lt;= 0) { ResponseUtil.error(ctx, 400, &quot;Invalid id&quot;); return; }</span>
+
+<span class="fc" id="L83">        service.cancel(id)</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">                .onSuccess(ok -&gt; ctx.response().setStatusCode(ok ? 204 : 404).end())</span>
+<span class="fc" id="L85">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L86">    }</span>
+
+    // GET /passengers/:passengerId/bookings
+    public void listByPassenger(RoutingContext ctx) {
+<span class="fc" id="L90">        Long pid = safePathLong(ctx, &quot;passengerId&quot;);</span>
+<span class="pc bpc" id="L91" title="2 of 4 branches missed.">        if (pid == null || pid &lt;= 0) { ResponseUtil.error(ctx, 400, &quot;Invalid passengerId&quot;); return; }</span>
+
+<span class="fc" id="L93">        service.listByPassenger(pid)</span>
+<span class="fc" id="L94">                .onSuccess(list -&gt; {</span>
+<span class="fc" id="L95">                    JsonArray arr = new JsonArray();</span>
+<span class="fc" id="L96">                    list.forEach(b -&gt; arr.add(b.toJson()));</span>
+<span class="fc" id="L97">                    ctx.response()</span>
+<span class="fc" id="L98">                            .putHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L99">                            .end(arr.encode());</span>
+<span class="fc" id="L100">                })</span>
+<span class="fc" id="L101">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L102">    }</span>
+
+    // --- helpers ---
+    private static Long asLong(Object v) {
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (v == null) return null;</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (v instanceof Number n) return n.longValue();</span>
+<span class="nc" id="L108">        try { return Long.parseLong(v.toString()); }</span>
+<span class="nc" id="L109">        catch (Exception e) { return null; }</span>
+    }
+
+    private static Long safePathLong(RoutingContext ctx, String name) {
+<span class="fc" id="L113">        try { return Long.parseLong(ctx.pathParam(name)); }</span>
+<span class="nc" id="L114">        catch (Exception e) { return null; }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

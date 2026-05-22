@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcKeys.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.util</a> &gt; <span class="el_source">JdbcKeys.java</span></div><h1>JdbcKeys.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.util;
+
+import io.vertx.jdbcclient.JDBCPool;
+import io.vertx.sqlclient.Row;
+import io.vertx.sqlclient.RowSet;
+
+public final class JdbcKeys {
+    private JdbcKeys() {}
+
+    public static Long generatedId(RowSet&lt;Row&gt; rows) {
+<span class="fc" id="L11">        Object prop = rows.property(JDBCPool.GENERATED_KEYS);</span>
+
+        // Normalize to a Row (some drivers give RowSet&lt;Row&gt;, some a single Row)
+<span class="fc" id="L14">        Row keyRow = null;</span>
+<span class="pc bpc" id="L15" title="3 of 4 branches missed.">        if (prop instanceof RowSet&lt;?&gt; rs &amp;&amp; rs.size() &gt; 0) {</span>
+<span class="nc" id="L16">            keyRow = (Row) rs.iterator().next();</span>
+<span class="pc bpc" id="L17" title="1 of 2 branches missed.">        } else if (prop instanceof Row r) {</span>
+<span class="fc" id="L18">            keyRow = r;</span>
+        }
+
+<span class="pc bpc" id="L21" title="1 of 2 branches missed.">        if (keyRow == null) {</span>
+<span class="nc" id="L22">            throw new IllegalStateException(&quot;No generated key returned by JDBC driver&quot;);</span>
+        }
+
+        // 1) Prefer a column named ID (case-insensitive)
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">        for (int i = 0; i &lt; keyRow.size(); i++) {</span>
+<span class="fc" id="L27">            String col = keyRow.getColumnName(i);</span>
+<span class="pc bpc" id="L28" title="2 of 4 branches missed.">            if (col != null &amp;&amp; col.equalsIgnoreCase(&quot;id&quot;)) {</span>
+<span class="fc" id="L29">                Object v = keyRow.getValue(i);</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">                if (v instanceof Number n) return n.longValue();</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">                if (v != null) return Long.parseLong(v.toString());</span>
+            }
+        }
+
+        // 2) Otherwise, pick the first numeric column
+<span class="nc bnc" id="L36" title="All 2 branches missed.">        for (int i = 0; i &lt; keyRow.size(); i++) {</span>
+<span class="nc" id="L37">            Object v = keyRow.getValue(i);</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            if (v instanceof Number n) {</span>
+<span class="nc" id="L39">                return n.longValue();</span>
+            }
+            // sometimes the driver returns numeric as string – try parsing
+<span class="nc bnc" id="L42" title="All 2 branches missed.">            if (v instanceof CharSequence cs) {</span>
+<span class="nc" id="L43">                String s = cs.toString();</span>
+<span class="nc bnc" id="L44" title="All 2 branches missed.">                if (s.matches(&quot;^-?\\d+$&quot;)) {</span>
+<span class="nc" id="L45">                    return Long.parseLong(s);</span>
+                }
+            }
+        }
+
+        // 3) If we got here, the driver didn’t return a numeric key
+<span class="nc" id="L51">        throw new IllegalStateException(&quot;Generated keys contained no numeric ID; columns: &quot;</span>
+<span class="nc" id="L52">                                        + java.util.stream.IntStream.range(0, keyRow.size())</span>
+<span class="nc" id="L53">                                                .mapToObj(keyRow::getColumnName)</span>
+<span class="nc" id="L54">                                                .reduce((a,b) -&gt; a + &quot;,&quot; + b).orElse(&quot;&lt;none&gt;&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

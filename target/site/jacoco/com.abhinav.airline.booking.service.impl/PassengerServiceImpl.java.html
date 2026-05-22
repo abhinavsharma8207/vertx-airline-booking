@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PassengerServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.service.impl</a> &gt; <span class="el_source">PassengerServiceImpl.java</span></div><h1>PassengerServiceImpl.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.service.impl;
+
+import com.abhinav.airline.booking.model.Passenger;
+import com.abhinav.airline.booking.service.PassengerService;
+import com.abhinav.airline.booking.service.DatabaseService;
+import io.vertx.core.Future;
+import io.vertx.jdbcclient.JDBCPool;
+import io.vertx.sqlclient.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class PassengerServiceImpl implements PassengerService {
+
+    private final Pool pool;
+
+<span class="fc" id="L18">    public PassengerServiceImpl(DatabaseService db) {</span>
+<span class="fc" id="L19">        this.pool = db.pool();</span>
+<span class="fc" id="L20">    }</span>
+
+    private static Passenger map(Row r) {
+<span class="nc" id="L23">        Passenger p = new Passenger();</span>
+<span class="nc" id="L24">        p.setId(r.getLong(&quot;id&quot;));</span>
+<span class="nc" id="L25">        p.setFirstName(r.getString(&quot;first_name&quot;));</span>
+<span class="nc" id="L26">        p.setLastName(r.getString(&quot;last_name&quot;));</span>
+<span class="nc" id="L27">        p.setEmail(r.getString(&quot;email&quot;));</span>
+<span class="nc" id="L28">        p.setPhone(r.getString(&quot;phone&quot;));</span>
+<span class="nc" id="L29">        p.setPassportNumber(r.getString(&quot;passport_number&quot;));</span>
+<span class="nc" id="L30">        p.setDateOfBirth(r.getLocalDate(&quot;date_of_birth&quot;));</span>
+//        p.setCreatedAt(r.getLocalDateTime(&quot;created_at&quot;));
+//        p.setUpdatedAt(r.getLocalDateTime(&quot;updated_at&quot;));
+<span class="nc" id="L33">        return p;</span>
+    }
+
+    @Override
+    public Future&lt;Long&gt; create(Passenger p) {
+<span class="fc" id="L38">        String insert = &quot;&quot;&quot;</span>
+      INSERT INTO passengers (first_name, last_name, email, phone, passport_number, date_of_birth)
+      VALUES (?, ?, ?, ?, ?, ?)
+      &quot;&quot;&quot;;
+<span class="fc" id="L42">        Tuple args = Tuple.of(</span>
+<span class="fc" id="L43">                p.getFirstName(), p.getLastName(), p.getEmail(),</span>
+<span class="fc" id="L44">                p.getPhone(), p.getPassportNumber(), p.getDateOfBirth()</span>
+        );
+<span class="fc" id="L46">        return pool</span>
+<span class="fc" id="L47">                .preparedQuery(insert)</span>
+<span class="fc" id="L48">                .execute(Tuple.of(p.getFirstName(), p.getLastName(), p.getEmail(),</span>
+<span class="fc" id="L49">                                p.getPhone(), p.getPassportNumber(), p.getDateOfBirth()))</span>
+<span class="fc" id="L50">                .map(com.abhinav.airline.booking.util.JdbcKeys::generatedId);</span>
+    }
+
+    @Override
+    public Future&lt;List&lt;Passenger&gt;&gt; listAll() {
+<span class="nc" id="L55">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id               AS &quot;id&quot;,
+        first_name       AS &quot;first_name&quot;,
+        last_name        AS &quot;last_name&quot;,
+        email            AS &quot;email&quot;,
+        phone            AS &quot;phone&quot;,
+        passport_number  AS &quot;passport_number&quot;,
+        date_of_birth    AS &quot;date_of_birth&quot;,
+        created_at       AS &quot;created_at&quot;,
+        updated_at       AS &quot;updated_at&quot;
+      FROM passengers
+      ORDER BY id
+      &quot;&quot;&quot;;
+<span class="nc" id="L69">        return pool.query(sql).execute().map(rows -&gt; {</span>
+<span class="nc" id="L70">            List&lt;Passenger&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">            for (Row r : rows) out.add(map(r));</span>
+<span class="nc" id="L72">            return out;</span>
+        });
+    }
+
+    @Override
+    public Future&lt;Optional&lt;Passenger&gt;&gt; getById(long id) {
+<span class="nc" id="L78">        String sql = &quot;&quot;&quot;</span>
+      SELECT
+        id               AS &quot;id&quot;,
+        first_name       AS &quot;first_name&quot;,
+        last_name        AS &quot;last_name&quot;,
+        email            AS &quot;email&quot;,
+        phone            AS &quot;phone&quot;,
+        passport_number  AS &quot;passport_number&quot;,
+        date_of_birth    AS &quot;date_of_birth&quot;,
+        created_at       AS &quot;created_at&quot;,
+        updated_at       AS &quot;updated_at&quot;
+      FROM passengers
+      WHERE id = ?
+      &quot;&quot;&quot;;
+<span class="nc" id="L92">        return pool.preparedQuery(sql).execute(Tuple.of(id))</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">                .map(rs -&gt; rs.size() == 0 ? Optional.empty() : Optional.of(map(rs.iterator().next())));</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; update(long id, Passenger p) {
+<span class="nc" id="L98">        String sql = &quot;&quot;&quot;</span>
+      UPDATE passengers
+         SET first_name = ?, last_name = ?, email = ?, phone = ?,
+             passport_number = ?, date_of_birth = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?
+      &quot;&quot;&quot;;
+<span class="nc" id="L104">        Tuple args = Tuple.of(</span>
+<span class="nc" id="L105">                p.getFirstName(), p.getLastName(), p.getEmail(), p.getPhone(),</span>
+<span class="nc" id="L106">                p.getPassportNumber(), p.getDateOfBirth(), id</span>
+        );
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        return pool.preparedQuery(sql).execute(args).map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+
+    @Override
+    public Future&lt;Boolean&gt; delete(long id) {
+<span class="nc" id="L113">        return pool.preparedQuery(&quot;DELETE FROM passengers WHERE id = ?&quot;)</span>
+<span class="nc" id="L114">                .execute(Tuple.of(id))</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">                .map(r -&gt; r.rowCount() &gt; 0);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

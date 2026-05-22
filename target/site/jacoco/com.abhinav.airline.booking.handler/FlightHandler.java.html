@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FlightHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.handler</a> &gt; <span class="el_source">FlightHandler.java</span></div><h1>FlightHandler.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.handler;
+
+import com.abhinav.airline.booking.model.Flight;
+import com.abhinav.airline.booking.service.FlightService;
+import com.abhinav.airline.booking.web.HttpException;
+import com.abhinav.airline.booking.web.ResponseUtil;
+import io.vertx.core.json.JsonArray;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+
+import static com.abhinav.airline.booking.web.HttpException.badRequest;
+import static com.abhinav.airline.booking.web.ResponseUtil.created;
+import static com.abhinav.airline.booking.web.ResponseUtil.ok;
+import static com.abhinav.airline.booking.web.Validators.requireFields;
+import static com.abhinav.airline.booking.web.Validators.requiredQuery;
+
+public class FlightHandler {
+
+    private final FlightService service;
+
+<span class="fc" id="L24">    public FlightHandler(FlightService service) {</span>
+<span class="fc" id="L25">        this.service = service;</span>
+<span class="fc" id="L26">    }</span>
+
+    // GET /flights/:id
+    public void getOne(RoutingContext ctx) {
+<span class="fc" id="L30">        Long id = safePathLong(ctx, &quot;id&quot;);</span>
+<span class="pc bpc" id="L31" title="2 of 4 branches missed.">        if (id == null || id &lt;= 0) { ResponseUtil.error(ctx, 400, &quot;Invalid id&quot;); return; }</span>
+
+<span class="fc" id="L33">        service.getById(id)</span>
+<span class="fc" id="L34">                .onSuccess(opt -&gt; {</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">                    if (opt.isEmpty()) { ctx.response().setStatusCode(404).end(); return; }</span>
+<span class="fc" id="L36">                    ctx.response().putHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L37">                            .end(opt.get().toJson().encode());</span>
+<span class="fc" id="L38">                })</span>
+<span class="fc" id="L39">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L40">    }</span>
+
+    // GET /flights/search?from=DXB&amp;to=JFK
+    public void searchByRoute(RoutingContext ctx) {
+<span class="fc" id="L44">        String from = requiredQuery(ctx, &quot;from&quot;).trim().toUpperCase();</span>
+<span class="fc" id="L45">        String to   = requiredQuery(ctx, &quot;to&quot;).trim().toUpperCase();</span>
+
+<span class="pc bpc" id="L47" title="2 of 4 branches missed.">        if (from.isEmpty() || to.isEmpty()) {</span>
+<span class="nc" id="L48">            ResponseUtil.error(ctx, 400, &quot;from/to must be non-empty&quot;);</span>
+<span class="nc" id="L49">            return;</span>
+        }
+
+<span class="fc" id="L52">        service.searchByRoute(from, to)</span>
+<span class="fc" id="L53">                .onSuccess(list -&gt; {</span>
+<span class="fc" id="L54">                    JsonArray arr = new JsonArray();</span>
+<span class="fc" id="L55">                    list.forEach(f -&gt; arr.add(f.toJson()));</span>
+<span class="fc" id="L56">                    ok(ctx, new JsonObject().put(&quot;items&quot;, arr).put(&quot;count&quot;, arr.size()));</span>
+<span class="fc" id="L57">                })</span>
+<span class="fc" id="L58">                .onFailure(ctx::fail);</span>
+<span class="fc" id="L59">    }</span>
+
+    // POST /flights
+    public void create(RoutingContext ctx) {
+<span class="fc" id="L63">        JsonObject b = ctx.body().asJsonObject();</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if (b == null) throw badRequest(&quot;Request body must be JSON&quot;);</span>
+
+<span class="fc" id="L66">        requireFields(b,</span>
+                &quot;flightNumber&quot;,&quot;airlineId&quot;,&quot;departureAirport&quot;,&quot;arrivalAirport&quot;,
+                &quot;departureTime&quot;,&quot;arrivalTime&quot;,&quot;totalSeats&quot;,&quot;availableSeats&quot;,&quot;price&quot;
+        );
+
+<span class="fc" id="L71">        String flightNumber = b.getString(&quot;flightNumber&quot;).trim();</span>
+<span class="fc" id="L72">        Long airlineId = asLong(b.getValue(&quot;airlineId&quot;));</span>
+<span class="fc" id="L73">        String depAirport = b.getString(&quot;departureAirport&quot;, &quot;&quot;).trim().toUpperCase();</span>
+<span class="fc" id="L74">        String arrAirport = b.getString(&quot;arrivalAirport&quot;, &quot;&quot;).trim().toUpperCase();</span>
+
+<span class="pc bpc" id="L76" title="3 of 6 branches missed.">        if (flightNumber.isEmpty() || airlineId == null || airlineId &lt;= 0 ||</span>
+<span class="pc bpc" id="L77" title="2 of 4 branches missed.">            depAirport.isEmpty() || arrAirport.isEmpty()) {</span>
+<span class="nc" id="L78">            throw badRequest(&quot;Invalid flightNumber/airlineId/departureAirport/arrivalAirport&quot;);</span>
+        }
+
+<span class="fc" id="L81">        LocalDateTime depTime = parseIsoDateTime(b.getString(&quot;departureTime&quot;), &quot;departureTime&quot;);</span>
+<span class="fc" id="L82">        LocalDateTime arrTime = parseIsoDateTime(b.getString(&quot;arrivalTime&quot;), &quot;arrivalTime&quot;);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (!arrTime.isAfter(depTime)) {</span>
+<span class="nc" id="L84">            throw badRequest(&quot;arrivalTime must be after departureTime&quot;);</span>
+        }
+
+<span class="fc" id="L87">        Integer totalSeats = b.getInteger(&quot;totalSeats&quot;);</span>
+<span class="fc" id="L88">        Integer availableSeats = b.getInteger(&quot;availableSeats&quot;);</span>
+<span class="pc bpc" id="L89" title="4 of 8 branches missed.">        if (totalSeats == null || totalSeats &lt; 0 || availableSeats == null || availableSeats &lt; 0 ||</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">            availableSeats &gt; totalSeats) {</span>
+<span class="nc" id="L91">            throw badRequest(&quot;Seat counts invalid (available &lt;= total, both &gt;= 0)&quot;);</span>
+        }
+
+<span class="fc" id="L94">        Double price = b.getDouble(&quot;price&quot;);</span>
+<span class="pc bpc" id="L95" title="2 of 4 branches missed.">        if (price == null || price &lt; 0) {</span>
+<span class="nc" id="L96">            throw badRequest(&quot;price must be &gt;= 0&quot;);</span>
+        }
+
+<span class="fc" id="L99">        Flight f = new Flight();</span>
+<span class="fc" id="L100">        f.setFlightNumber(flightNumber);</span>
+<span class="fc" id="L101">        f.setAirlineId(airlineId);</span>
+<span class="fc" id="L102">        f.setDepartureAirport(depAirport);</span>
+<span class="fc" id="L103">        f.setArrivalAirport(arrAirport);</span>
+<span class="fc" id="L104">        f.setDepartureTime(depTime);</span>
+<span class="fc" id="L105">        f.setArrivalTime(arrTime);</span>
+<span class="fc" id="L106">        f.setTotalSeats(totalSeats);</span>
+<span class="fc" id="L107">        f.setAvailableSeats(availableSeats);</span>
+<span class="fc" id="L108">        f.setPrice(price);</span>
+<span class="fc" id="L109">        f.setStatus(&quot;SCHEDULED&quot;);</span>
+
+<span class="fc" id="L111">        service.create(f)</span>
+<span class="fc" id="L112">                .onSuccess(id -&gt; created(ctx, new JsonObject().put(&quot;id&quot;, id), &quot;/flights/&quot; + id))</span>
+<span class="fc" id="L113">                .onFailure(err -&gt; {</span>
+                    // If your service throws specific messages for FK/unique violations, map here:
+<span class="nc" id="L115">                    String msg = String.valueOf(err.getMessage()).toLowerCase();</span>
+<span class="nc bnc" id="L116" title="All 4 branches missed.">                    if (msg.contains(&quot;airline&quot;) &amp;&amp; msg.contains(&quot;not found&quot;)) {</span>
+<span class="nc" id="L117">                        ResponseUtil.error(ctx, 400, err.getMessage());</span>
+                    } else {
+<span class="nc" id="L119">                        ResponseUtil.error(ctx, 500, err.getMessage());</span>
+                    }
+<span class="nc" id="L121">                });</span>
+<span class="fc" id="L122">    }</span>
+
+    // --- helpers ---
+    private static Long asLong(Object v) {
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (v == null) return null;</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        if (v instanceof Number n) return n.longValue();</span>
+<span class="nc" id="L128">        try { return Long.parseLong(v.toString()); }</span>
+<span class="nc" id="L129">        catch (Exception e) { return null; }</span>
+    }
+
+    private static LocalDateTime parseIsoDateTime(String raw, String field) {
+<span class="fc" id="L133">        try { return LocalDateTime.parse(raw); }</span>
+<span class="nc" id="L134">        catch (DateTimeParseException e) {</span>
+<span class="nc" id="L135">            throw badRequest(&quot;Invalid ISO-8601 datetime for &quot; + field + &quot;: &quot; + raw);</span>
+        }
+    }
+
+    private static Long safePathLong(RoutingContext ctx, String name) {
+<span class="fc" id="L140">        try { return Long.parseLong(ctx.pathParam(name)); }</span>
+<span class="nc" id="L141">        catch (Exception e) { return null; }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

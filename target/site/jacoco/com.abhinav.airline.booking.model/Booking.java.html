@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Booking.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.model</a> &gt; <span class="el_source">Booking.java</span></div><h1>Booking.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.model;
+
+import io.vertx.core.json.JsonObject;
+import java.time.LocalDateTime;
+
+public class Booking {
+    private Long id;
+    private String bookingReference;
+    private Long passengerId;
+    private Long flightId;
+    private String seatNumber;
+    private String status;
+    private Double totalAmount;
+    private LocalDateTime bookingDate;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+<span class="fc" id="L18">    public Booking() {}</span>
+
+<span class="nc" id="L20">    public Long getId() { return id; }</span>
+<span class="fc" id="L21">    public void setId(Long id) { this.id = id; }</span>
+
+<span class="nc" id="L23">    public String getBookingReference() { return bookingReference; }</span>
+<span class="fc" id="L24">    public void setBookingReference(String bookingReference) { this.bookingReference = bookingReference; }</span>
+
+<span class="nc" id="L26">    public Long getPassengerId() { return passengerId; }</span>
+<span class="fc" id="L27">    public void setPassengerId(Long passengerId) { this.passengerId = passengerId; }</span>
+
+<span class="nc" id="L29">    public Long getFlightId() { return flightId; }</span>
+<span class="fc" id="L30">    public void setFlightId(Long flightId) { this.flightId = flightId; }</span>
+
+<span class="nc" id="L32">    public String getSeatNumber() { return seatNumber; }</span>
+<span class="fc" id="L33">    public void setSeatNumber(String seatNumber) { this.seatNumber = seatNumber; }</span>
+
+<span class="nc" id="L35">    public String getStatus() { return status; }</span>
+<span class="fc" id="L36">    public void setStatus(String status) { this.status = status; }</span>
+
+<span class="nc" id="L38">    public Double getTotalAmount() { return totalAmount; }</span>
+<span class="fc" id="L39">    public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }</span>
+
+<span class="nc" id="L41">    public LocalDateTime getBookingDate() { return bookingDate; }</span>
+<span class="fc" id="L42">    public void setBookingDate(LocalDateTime bookingDate) { this.bookingDate = bookingDate; }</span>
+
+<span class="nc" id="L44">    public LocalDateTime getCreatedAt() { return createdAt; }</span>
+<span class="fc" id="L45">    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }</span>
+
+<span class="nc" id="L47">    public LocalDateTime getUpdatedAt() { return updatedAt; }</span>
+<span class="fc" id="L48">    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }</span>
+
+    public JsonObject toJson() {
+<span class="fc" id="L51">        return new JsonObject()</span>
+<span class="fc" id="L52">                .put(&quot;id&quot;, id)</span>
+<span class="fc" id="L53">                .put(&quot;bookingReference&quot;, bookingReference)</span>
+<span class="fc" id="L54">                .put(&quot;passengerId&quot;, passengerId)</span>
+<span class="fc" id="L55">                .put(&quot;flightId&quot;, flightId)</span>
+<span class="fc" id="L56">                .put(&quot;seatNumber&quot;, seatNumber)</span>
+<span class="fc" id="L57">                .put(&quot;status&quot;, status)</span>
+<span class="fc" id="L58">                .put(&quot;totalAmount&quot;, totalAmount)</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                .put(&quot;bookingDate&quot;, bookingDate != null ? bookingDate.toString() : null)</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">                .put(&quot;createdAt&quot;, createdAt != null ? createdAt.toString() : null)</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">                .put(&quot;updatedAt&quot;, updatedAt != null ? updatedAt.toString() : null);</span>
+    }
+
+    public static Booking fromJson(JsonObject json) {
+<span class="nc" id="L65">        Booking b = new Booking();</span>
+<span class="nc" id="L66">        b.setId(json.getLong(&quot;id&quot;));</span>
+<span class="nc" id="L67">        b.setBookingReference(json.getString(&quot;bookingReference&quot;));</span>
+<span class="nc" id="L68">        b.setPassengerId(json.getLong(&quot;passengerId&quot;));</span>
+<span class="nc" id="L69">        b.setFlightId(json.getLong(&quot;flightId&quot;));</span>
+<span class="nc" id="L70">        b.setSeatNumber(json.getString(&quot;seatNumber&quot;));</span>
+<span class="nc" id="L71">        b.setStatus(json.getString(&quot;status&quot;));</span>
+<span class="nc" id="L72">        b.setTotalAmount(json.getDouble(&quot;totalAmount&quot;));</span>
+<span class="nc" id="L73">        return b;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

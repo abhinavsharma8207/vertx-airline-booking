@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Flight.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DVT's Airline Booking System using Vert.x</a> &gt; <a href="index.source.html" class="el_package">com.abhinav.airline.booking.model</a> &gt; <span class="el_source">Flight.java</span></div><h1>Flight.java</h1><pre class="source lang-java linenums">package com.abhinav.airline.booking.model;
+
+import io.vertx.core.json.JsonObject;
+import java.time.LocalDateTime;
+
+public class Flight {
+    private Long id;
+    private String flightNumber;
+    private Long airlineId;
+    private String departureAirport;
+    private String arrivalAirport;
+    private LocalDateTime departureTime;
+    private LocalDateTime arrivalTime;
+    private Integer availableSeats;
+    private Integer totalSeats;
+    private Double price;
+    private String status;
+
+<span class="fc" id="L19">    public Flight() {}</span>
+
+<span class="nc" id="L21">    public Long getId() { return id; }</span>
+<span class="fc" id="L22">    public void setId(Long id) { this.id = id; }</span>
+
+<span class="fc" id="L24">    public String getFlightNumber() { return flightNumber; }</span>
+<span class="fc" id="L25">    public void setFlightNumber(String flightNumber) { this.flightNumber = flightNumber; }</span>
+
+<span class="fc" id="L27">    public Long getAirlineId() { return airlineId; }</span>
+<span class="fc" id="L28">    public void setAirlineId(Long airlineId) { this.airlineId = airlineId; }</span>
+
+<span class="fc" id="L30">    public String getDepartureAirport() { return departureAirport; }</span>
+<span class="fc" id="L31">    public void setDepartureAirport(String departureAirport) { this.departureAirport = departureAirport; }</span>
+
+<span class="fc" id="L33">    public String getArrivalAirport() { return arrivalAirport; }</span>
+<span class="fc" id="L34">    public void setArrivalAirport(String arrivalAirport) { this.arrivalAirport = arrivalAirport; }</span>
+
+<span class="fc" id="L36">    public LocalDateTime getDepartureTime() { return departureTime; }</span>
+<span class="fc" id="L37">    public void setDepartureTime(LocalDateTime departureTime) { this.departureTime = departureTime; }</span>
+
+<span class="fc" id="L39">    public LocalDateTime getArrivalTime() { return arrivalTime; }</span>
+<span class="fc" id="L40">    public void setArrivalTime(LocalDateTime arrivalTime) { this.arrivalTime = arrivalTime; }</span>
+
+<span class="fc" id="L42">    public Integer getAvailableSeats() { return availableSeats; }</span>
+<span class="fc" id="L43">    public void setAvailableSeats(Integer availableSeats) { this.availableSeats = availableSeats; }</span>
+
+<span class="fc" id="L45">    public Integer getTotalSeats() { return totalSeats; }</span>
+<span class="fc" id="L46">    public void setTotalSeats(Integer totalSeats) { this.totalSeats = totalSeats; }</span>
+
+<span class="fc" id="L48">    public Double getPrice() { return price; }</span>
+<span class="fc" id="L49">    public void setPrice(Double price) { this.price = price; }</span>
+
+<span class="fc" id="L51">    public String getStatus() { return status; }</span>
+<span class="fc" id="L52">    public void setStatus(String status) { this.status = status; }</span>
+
+    public JsonObject toJson() {
+<span class="fc" id="L55">        return new JsonObject()</span>
+<span class="fc" id="L56">                .put(&quot;id&quot;, id)</span>
+<span class="fc" id="L57">                .put(&quot;flightNumber&quot;, flightNumber)</span>
+<span class="fc" id="L58">                .put(&quot;airlineId&quot;, airlineId)</span>
+<span class="fc" id="L59">                .put(&quot;departureAirport&quot;, departureAirport)</span>
+<span class="fc" id="L60">                .put(&quot;arrivalAirport&quot;, arrivalAirport)</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">                .put(&quot;departureTime&quot;, departureTime != null ? departureTime.toString() : null)</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">                .put(&quot;arrivalTime&quot;, arrivalTime != null ? arrivalTime.toString() : null)</span>
+<span class="fc" id="L63">                .put(&quot;availableSeats&quot;, availableSeats)</span>
+<span class="fc" id="L64">                .put(&quot;totalSeats&quot;, totalSeats)</span>
+<span class="fc" id="L65">                .put(&quot;price&quot;, price)</span>
+<span class="fc" id="L66">                .put(&quot;status&quot;, status);</span>
+    }
+
+    public static Flight fromJson(JsonObject json) {
+<span class="nc" id="L70">        Flight f = new Flight();</span>
+<span class="nc" id="L71">        f.setId(json.getLong(&quot;id&quot;));</span>
+<span class="nc" id="L72">        f.setFlightNumber(json.getString(&quot;flightNumber&quot;));</span>
+<span class="nc" id="L73">        f.setAirlineId(json.getLong(&quot;airlineId&quot;));</span>
+<span class="nc" id="L74">        f.setDepartureAirport(json.getString(&quot;departureAirport&quot;));</span>
+<span class="nc" id="L75">        f.setArrivalAirport(json.getString(&quot;arrivalAirport&quot;));</span>
+<span class="nc" id="L76">        f.setAvailableSeats(json.getInteger(&quot;availableSeats&quot;));</span>
+<span class="nc" id="L77">        f.setTotalSeats(json.getInteger(&quot;totalSeats&quot;));</span>
+<span class="nc" id="L78">        f.setPrice(json.getDouble(&quot;price&quot;));</span>
+<span class="nc" id="L79">        f.setStatus(json.getString(&quot;status&quot;));</span>
+<span class="nc" id="L80">        return f;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
